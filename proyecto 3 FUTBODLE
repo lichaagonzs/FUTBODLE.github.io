@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Futbodle - avance | proyecto 2</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #0b6623;
+      color: white;
+      min-height: 100vh;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .screen { width: min(100%, 520px); text-align: center; position: relative; }
+    .hidden { display: none !important; }
+    h1 { margin-bottom: 10px; }
+    p { line-height: 1.4; }
+    .menu-options { display: grid; gap: 14px; margin: 24px 0; }
+    .game-option {
+      width: 100%; padding: 17px 16px; border: 2px solid #ccc;
+      border-radius: 8px; background: #1e1e1e; color: white;
+      font-size: 19px; font-weight: bold; cursor: pointer; text-align: left;
+    }
+    .game-option span { float: right; }
+    button {
+      margin-top: 10px;
+      padding: 10px 20px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    .primary { background: #f1c40f; color: #202020; border: 0; border-radius: 4px; }
+    .back-button { position: absolute; top: -42px; left: 0; margin: 0; display: block; }
+    #game-label { display: block; text-align: center; margin: 0 auto 10px; font-size: 20px; }
+    #grid-wrap { width: 100%; overflow-x: hidden; padding: 4px 0 10px; }
+    #grid { display: grid; gap: 8px; margin: 20px auto; width: max-content; }
+    .cell {
+      width: 60px;
+      height: 60px;
+      border: 2px solid #ccc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      font-weight: bold;
+      text-transform: uppercase;
+      background: #1e1e1e;
+      flex: 0 0 auto;
+    }
+    .correct { background: #2ecc71; }
+    .present { background: #f1c40f; color: #222; }
+    .absent { background: #7f8c8d; }
+    .team-row {
+      display: flex;
+      justify-content: flex-start;
+      gap: 3px;
+      margin: 7px 0;
+      width: 100%;
+    }
+    .team-row .cell {
+      width: var(--cell-size);
+      height: var(--cell-size);
+      flex: 0 0 var(--cell-size);
+      font-size: var(--font-size);
+      border-width: 1px;
+      box-sizing: border-box;
+    }
+    input {
+      font-size: 18px;
+      padding: 10px;
+      text-transform: uppercase;
+      width: 200px;
+      text-align: center;
+    }
+    #message { margin-top: 15px; font-size: 18px; min-height: 24px; }
+    .legend { display: grid; gap: 8px; text-align: left; width: fit-content; margin: 18px auto; }
+    .legend-row { display: flex; align-items: center; gap: 10px; }
+    .legend .cell { width: 38px; height: 38px; font-size: 19px; }
+    .menu-tools {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 18px;
+    }
+    .menu-tools button {
+      width: 52px;
+      height: 48px;
+      padding: 6px;
+      font-size: 24px;
+      cursor: pointer;
+    }
+    .secondary { background: #e8e8e8; color: #222; border: 0; border-radius: 4px; }
+    .small-button { background: transparent; color: white; border: 1px solid #cde2d1; border-radius: 4px; }
+    #mystery-clue-area { margin: 20px auto; padding: 20px; border: 3px solid white; border-radius: 14px; background: #f1c40f; color: #202020; box-shadow: 0 5px 16px rgba(0,0,0,.28); }
+    #mystery-clue-number { margin: 0 0 10px; font-size: 16px; font-weight: normal; }
+    #mystery-clue-icon { margin-bottom: 8px; font-size: 34px; line-height: 1.2; }
+    #mystery-clue { font-size: 28px; font-weight: 600; line-height: 1.25; }
+    .clue-picture { display: block; width: 150px; height: 110px; object-fit: contain; margin: 8px auto; border-radius: 10px; }
+    #mystery-clue-icon { display: none; }
+    #result-picture-wrap { margin: 18px auto; }
+    #result-picture { display: block; width: min(100%, 280px); height: 210px; object-fit: contain; margin: auto; border: 2px solid rgba(255,255,255,.7); border-radius: 12px; background: rgba(0,0,0,.18); }
+    #result-picture-caption { margin: 7px 0 0; font-size: 15px; }
+    .table-wrap { overflow-x: auto; margin: 20px 0; }
+    table { width: 100%; border-collapse: collapse; background: #084f1b; }
+    th, td { padding: 10px; border: 1px solid #d5ebd8; }
+    th { background: #063f16; }
+    .manual-list { text-align: left; line-height: 1.6; }
+    #player-name { box-sizing: border-box; width: min(100%, 280px); text-transform: none; }
+    .small-note { font-size: 14px; opacity: .9; }
+  </style>
+</head>
+<body>
+  <main class="screen">
+    <section id="name-screen">
+      <h1>⚽ FUTBODLE ⚽</h1>
+      <p>Escribí tu nombre para guardar tus puntos.</p>
+      <form id="name-form">
+        <input id="player-name" maxlength="24" placeholder="Tu nombre" autocomplete="nickname">
+        <button class="primary" type="submit">Jugar</button>
+      </form>
+      <div id="name-message" aria-live="polite"></div>
+    </section>
+
+    <section id="menu" class="hidden">
+      <h1>⚽ FUTBODLE ⚽</h1>
+      <p id="welcome-message"></p>
+      <p>Elegí un modo de juego</p>
+      <div class="menu-options">
+        <button class="game-option" onclick="startGame('player')">Jugador del día <span>⚽</span></button>
+        <button class="game-option" onclick="startGame('team')">Equipo del día <span>🏆</span></button>
+        <button class="game-option" onclick="startMysteryGame()">¿Quién eres? <span>🔎</span></button>
+      </div>
+      <div class="menu-tools">
+        <button type="button" onclick="showScores()" title="Tabla de puntos" aria-label="Tabla de puntos">📊</button>
+        <button type="button" onclick="showRules()" title="Reglas" aria-label="Reglas">📖</button>
+      </div>
+    </section>
+
+    <section id="game-screen" class="hidden">
+      <button class="back-button" onclick="backToMenu()">← Volver a los juegos</button>
+      <strong id="game-label"></strong>
+      <h1>⚽ FUTBODLE ⚽</h1>
+      <p id="game-description"></p>
+      <div id="mystery-clue-area" class="hidden">
+        <p id="mystery-clue-number"></p>
+        <div id="mystery-clue-icon" aria-hidden="true"></div>
+        <div id="mystery-clue"></div>
+        <button type="button" id="skip-clue-button" class="secondary" onclick="skipMysteryClue()">Saltar pista</button>
+      </div>
+      <div id="result-picture-wrap" class="hidden">
+        <img id="result-picture" alt="Imagen de la respuesta">
+        <p id="result-picture-caption"></p>
+      </div>
+      <div id="grid-wrap"><div id="grid"></div></div>
+      <form id="guess-form">
+        <input id="guess" maxlength="30" placeholder="Escribe tu respuesta" autocomplete="off">
+        <button class="primary" id="submit-button" type="submit">Probar</button>
+      </form>
+      <div id="message" aria-live="polite"></div>
+      <p class="small-note">También podés confirmar con Enter.</p>
+    </section>
+
+    <section id="scores-screen" class="hidden">
+      <button class="back-button" onclick="backToMenu()">← Volver</button>
+      <h1>📊 Tabla de puntos</h1>
+      <p>Los puntajes se guardan en este navegador.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#</th><th>Nombre</th><th>Puntos</th></tr></thead>
+          <tbody id="scores-body"></tbody>
+        </table>
+      </div>
+      <p id="empty-scores" class="small-note hidden">Todavía no hay puntos guardados.</p>
+    </section>
+
+    <section id="rules-screen" class="hidden">
+      <button class="back-button" onclick="backToMenu()">← Volver</button>
+      <h1>📖 Cómo jugar</h1>
+      <h2>Jugador y Equipo</h2>
+      <p>Adiviná la respuesta. Cada cuadro te muestra qué pasó con esa letra:</p>
+      <div class="legend">
+        <div class="legend-row"><div class="cell correct">M</div><span>Está y ocupa esa posición.</span></div>
+        <div class="legend-row"><div class="cell present">A</div><span>Aparece en la respuesta, en otra posición.</span></div>
+        <div class="legend-row"><div class="cell absent">R</div><span>No aparece en la respuesta.</span></div>
+      </div>
+      <p>Jugador tiene 6 intentos. Equipo tiene 5. En Equipo, las filas quedan alineadas para comparar las posiciones.</p>
+      <h2>¿Quién eres?</h2>
+      <p>Adiviná el futbolista usando estas pistas, que aparecen en orden:</p>
+      <ol class="manual-list">
+        <li>Club de su etapa más representativa</li>
+        <li>Posición</li>
+        <li>Número de camiseta</li>
+        <li>País o selección</li>
+        <li>Club de debut</li>
+      </ol>
+      <p>Un error muestra la pista siguiente. También podés tocar «Saltar pista».</p>
+      <h2>Puntos</h2>
+      <ul class="manual-list">
+        <li>Jugador: 6 puntos si acertás al primer intento, luego baja 1 por error.</li>
+        <li>Cada modalidad suma puntos una sola vez por día.</li>
+        <li>Equipo: 5 puntos si acertás al primer intento, luego baja 1 por error.</li>
+        <li>¿Quién eres?: 5 puntos con la primera pista, luego baja 1 por cada pista revelada.</li>
+        <li>Si no acertás, sumás 0. La tabla acumula los puntos de las tres modalidades.</li>
+      </ul>
+    </section>
+  </main>
+
+  <script>
+const playerWords = [
+      "MESSI","SALAH","PEDRI","GOMEZ","FIGAL","FABRA","PAVON","ROJAS",
+      "KANTE","RAMOS","NAVAS","ISCOO","FODEN","ALABA","OSCAR","REYNA",
+      "RODRI","PUYOL","PIQUE","ACUÑA","COMAN","CASCO","KROOS","BORJA",
+      "JESUS","BRUNO","NEUER","ARIAS","NACHO","ALVES","PEREZ","TEVEZ",
+      "YAMAL","NESTA","PIRLO","GULER","GODIN","VIVAS","BERTI","BORRE",
+      "SALAS","PIZZI","FABRI","CAGNA","VILLA","INSUA","MEDEL","VIDAL",
+      "PEREA","KARIM","DUNGA","AMATO","SILVA","SORIN","ORION","DEPAY",
+      "FELIX","BARCO","ISLAS","RUBEN","OLAVE","ROSSI","SESSA","GATTI",
+      "AYALA","ROMAN","FARRE","ORTIZ","CETRE","MUSTO","TOBIO","ERROS",
+      "WIRTZ","OBLAK","HENRY","URIVE","TERRY","GIGGS","BLANC","SERNA",
+      "GOMEZ","HARRY","BALDE","SERGI","MOTTA","BRAVO","TOTTI","GANSO"
+    ];
+
+const teamWords = [
+      "ARGENTINOS","BELGRANO","BOCAJUNIORS","ESTUDIANTES",
+      "INDEPENDIENTE","RACINGCLUB","RIVERPLATE","LAZIO",
+      "ROSARIOCENTRAL","SANLORENZO","TALLERES","FIORENTINA",
+      "MILAN","INTERDEMILAN","JUVENTUS","NAPOLI",
+      "ROMA","TORINO","ATLETICOMADRID","BARCELONA",
+      "REALBETIS","REALMADRID","SEVILLA","VALENCIA",
+      "VILLARREAL","ARSENAL","ASTONVILLA","CHELSEA",
+      "LIVERPOOL","MANCHESTERCITY","MANCHESTERUNITED",
+      "NEWCASTLE","TOTTENHAM","ATLETICOMINEIRO","BOTAFOGO",
+      "CORINTHIANS","FLAMENGO","FLUMINENSE","GREMIO",
+      "INTERNACIONAL","PALMEIRAS","SANTOS","SAOPAULO",
+      "VASCODAGAMA","PARIS","MONACO","BAYERNMUNICH","DORTMUND",
+      "LEVERKUSEN","PORTO","BENFICA","SPORTING","AJAX","PSV",
+      "CELTIC","PEÑAROL","NACIONAL","COLOCOLO","UDECHILE",
+      "ATLETICONACIONAL","MILLONARIOS","ALIANZALIMA","BOLIVAR",
+      "AMERICA","CHIVAS","CRUZAZUL","MONTERREY","INTERMIAMI",
+      "PARMA","TORINO","CAGLIARI","ATALANTA","BOLOGNA"
+
+
+    ];
+
+    // EDITÁ ESTA LISTA EN VS CODE PARA CAMBIAR ¿QUIÉN ERES?.
+    // Cada jugador guarda: name, accepted, club, position, number, country, debutClub y retired.
+    const mysteryPlayers = [
+    { name: "Pelé", accepted: ["PELE"], club: "Santos", position: "DC", number: "10", country: "Brasil", debutClub: "Santos", retired: true },
+    { name: "Paolo Maldini", accepted: ["PAOLO MALDINI", "MALDINI"], club: "AC Milan", position: "DF", number: "3", country: "Italia", debutClub: "AC Milan", retired: true },
+    { name: "Zinedine Zidane", accepted: ["ZINEDINE ZIDANE", "ZIDANE"], club: "Real Madrid", position: "MC", number: "5", country: "Francia", debutClub: "Cannes", retired: true },
+    { name: "Ronaldinho", accepted: ["RONALDINHO"], club: "Barcelona", position: "MCO", number: "10", country: "Brasil", debutClub: "Grêmio", retired: true },
+    { name: "Ronaldo Nazário", accepted: ["RONALDO NAZARIO", "RONALDO"], club: "Inter de Milán", position: "DC", number: "9", country: "Brasil", debutClub: "Cruzeiro", retired: true },
+    { name: "Johan Cruyff", accepted: ["JOHAN CRUYFF", "CRUYFF"], club: "Ajax", position: "DC", number: "14", country: "Países Bajos", debutClub: "Ajax", retired: true },
+    { name: "Franz Beckenbauer", accepted: ["FRANZ BECKENBAUER", "BECKENBAUER"], club: "Bayern Múnich", position: "DF", number: "5", country: "Alemania", debutClub: "Bayern Múnich", retired: true },
+    { name: "Alfredo Di Stéfano", accepted: ["ALFREDO DI STEFANO", "DI STEFANO"], club: "Real Madrid", position: "DC", number: "9", country: "Argentina", debutClub: "River Plate", retired: true },
+    { name: "Michel Platini", accepted: ["MICHEL PLATINI", "PLATINI"], club: "Juventus", position: "MCO", number: "10", country: "Francia", debutClub: "AS Nancy", retired: true },
+    { name: "Eusébio", accepted: ["EUSEBIO"], club: "Benfica", position: "DC", number: "10", country: "Portugal", debutClub: "Sporting de Lourenço Marques", retired: true },
+    { name: "Lev Yashin", accepted: ["LEV YASHIN", "YASHIN"], club: "Dynamo Moscú", position: "POR", number: "1", country: "Unión Soviética", debutClub: "Dynamo Moscú", retired: true },
+    { name: "Marco van Basten", accepted: ["MARCO VAN BASTEN", "VAN BASTEN"], club: "AC Milan", position: "DC", number: "9", country: "Países Bajos", debutClub: "Ajax", retired: true },
+    { name: "Garrincha", accepted: ["GARRINCHA"], club: "Botafogo", position: "ED", number: "7", country: "Brasil", debutClub: "Botafogo", retired: true },
+    { name: "Xavi Hernández", accepted: ["XAVI HERNANDEZ", "XAVI"], club: "Barcelona", position: "MC", number: "6", country: "España", debutClub: "Barcelona", retired: true },
+    { name: "Andrés Iniesta", accepted: ["ANDRES INIESTA", "INIESTA"], club: "Barcelona", position: "MC", number: "8", country: "España", debutClub: "Barcelona", retired: true },
+    { name: "Romário", accepted: ["ROMARIO"], club: "Barcelona", position: "DC", number: "10", country: "Brasil", debutClub: "Vasco da Gama", retired: true },
+    { name: "Rivaldo", accepted: ["RIVALDO"], club: "Barcelona", position: "MCO", number: "11", country: "Brasil", debutClub: "Santa Cruz", retired: true },
+    { name: "Luis Figo", accepted: ["LUIS FIGO", "FIGO"], club: "Real Madrid", position: "ED", number: "10", country: "Portugal", debutClub: "Sporting CP", retired: true },
+    { name: "Raúl", accepted: ["RAUL"], club: "Real Madrid", position: "DC", number: "7", country: "España", debutClub: "Real Madrid", retired: true },
+    { name: "Thierry Henry", accepted: ["THIERRY HENRY", "HENRY"], club: "Arsenal", position: "DC", number: "14", country: "Francia", debutClub: "AS Monaco", retired: true },
+    { name: "Kaká", accepted: ["KAKA"], club: "AC Milan", position: "MCO", number: "22", country: "Brasil", debutClub: "São Paulo", retired: true },
+    { name: "Andrea Pirlo", accepted: ["ANDREA PIRLO", "PIRLO"], club: "Juventus", position: "MC", number: "21", country: "Italia", debutClub: "Brescia", retired: true },
+    { name: "Gianluigi Buffon", accepted: ["GIANLUIGI BUFFON", "BUFFON"], club: "Juventus", position: "POR", number: "1", country: "Italia", debutClub: "Parma", retired: true },
+    { name: "Fabio Cannavaro", accepted: ["FABIO CANNAVARO", "CANNAVARO"], club: "Juventus", position: "DF", number: "5", country: "Italia", debutClub: "Napoli", retired: true },
+    { name: "Franco Baresi", accepted: ["FRANCO BARESI", "BARESI"], club: "AC Milan", position: "DF", number: "6", country: "Italia", debutClub: "AC Milan", retired: true },
+    { name: "Alessandro Nesta", accepted: ["ALESSANDRO NESTA", "NESTA"], club: "AC Milan", position: "DF", number: "13", country: "Italia", debutClub: "Lazio", retired: true },
+    { name: "Cafu", accepted: ["CAFU"], club: "AC Milan", position: "LD", number: "2", country: "Brasil", debutClub: "São Paulo", retired: true },
+    { name: "Roberto Carlos", accepted: ["ROBERTO CARLOS"], club: "Real Madrid", position: "LI", number: "3", country: "Brasil", debutClub: "União São João", retired: true },
+    { name: "Javier Zanetti", accepted: ["JAVIER ZANETTI", "ZANETTI"], club: "Inter de Milán", position: "LD", number: "4", country: "Argentina", debutClub: "Talleres de Remedios de Escalada", retired: true },
+    { name: "Juan Román Riquelme", accepted: ["JUAN ROMAN RIQUELME", "ROMAN", "RIQUELME"], club: "Boca Juniors", position: "MCO", number: "10", country: "Argentina", debutClub: "Boca Juniors", retired: true },
+    { name: "Falcao", accepted: ["FALCAO", "RADAMEL FALCAO"], club: "Atlético de Madrid", position: "DC", number: "9", country: "Colombia", debutClub: "River Plate", retired: true },
+    { name: "Ryan Giggs", accepted: ["RYAN GIGGS", "GIGGS"], club: "Manchester United", position: "EI", number: "11", country: "Gales", debutClub: "Manchester United", retired: true },
+    { name: "Frank Lampard", accepted: ["FRANK LAMPARD", "LAMPARD"], club: "Chelsea", position: "MC", number: "8", country: "Inglaterra", debutClub: "West Ham United", retired: true },
+    { name: "Steven Gerrard", accepted: ["STEVEN GERRARD", "GERRARD"], club: "Liverpool", position: "MC", number: "8", country: "Inglaterra", debutClub: "Liverpool", retired: true },
+    { name: "Didier Drogba", accepted: ["DIDIER DROGBA", "DROGBA"], club: "Chelsea", position: "DC", number: "11", country: "Costa de Marfil", debutClub: "Le Mans", retired: true },
+    { name: "Wayne Rooney", accepted: ["WAYNE ROONEY", "ROONEY"], club: "Manchester United", position: "DC", number: "10", country: "Inglaterra", debutClub: "Everton", retired: true },
+    { name: "Francesco Totti", accepted: ["FRANCESCO TOTTI", "TOTTI"], club: "Roma", position: "MCO", number: "10", country: "Italia", debutClub: "Roma", retired: true },
+    { name: "Iker Casillas", accepted: ["IKER CASILLAS", "CASILLAS"], club: "Real Madrid", position: "POR", number: "1", country: "España", debutClub: "Real Madrid", retired: true },
+    { name: "Rio Ferdinand", accepted: ["RIO FERDINAND", "FERDINAND"], club: "Manchester United", position: "DF", number: "5", country: "Inglaterra", debutClub: "West Ham United", retired: true },
+    { name: "Zlatan Ibrahimović", accepted: ["ZLATAN", "IBRAHIMOVIC", "ZLATAN IBRAHIMOVIC"], club: "Paris Saint-Germain", position: "DC", number: "10", country: "Suecia", debutClub: "Malmö FF", retired: true },
+    { name: "David Beckham", accepted: ["DAVID BECKHAM", "BECKHAM"], club: "Manchester United", position: "MD", number: "7", country: "Inglaterra", debutClub: "Manchester United", retired: true },
+    { name: "Hernán Crespo", accepted: ["HERNAN CRESPO", "CRESPO"], club: "Parma", position: "DC", number: "9", country: "Argentina", debutClub: "Parma", retired: true },
+    { name: "Pavel Nedvěd", accepted: ["PAVEL NEDVED", "NEDVED"], club: "Juventus", position: "MI", number: "11", country: "Chequia", debutClub: "Dukla Praga", retired: true },
+    { name: "Gabriel Batistuta", accepted: ["GABRIEL BATISTUTA", "BATISTUTA"], club: "Fiorentina", position: "DC", number: "9", country: "Argentina", debutClub: "Newell's Old Boys", retired: true },
+    { name: "Gonzalo Higuaín", accepted: ["GONZALO HIGUAIN", "HIGUAIN"], club: "Napoli", position: "DC", number: "9", country: "Argentina", debutClub: "River Plate", retired: true },
+    { name: "Javier Mascherano", accepted: ["JAVIER MASCHERANO", "MASCHERANO"], club: "Barcelona", position: "MCD", number: "14", country: "Argentina", debutClub: "River Plate", retired: true },
+    { name: "Carlos Tévez", accepted: ["CARLOS TEVEZ", "TEVEZ"], club: "Juventus", position: "DC", number: "10", country: "Argentina", debutClub: "Boca Juniors", retired: true },
+    { name: "Ariel Ortega", accepted: ["ARIEL ORTEGA", "ORTEGA"], club: "River Plate", position: "EI", number: "10", country: "Argentina", debutClub: "River Plate", retired: true },
+    { name: "Marcelo", accepted: ["MARCELO"], club: "Real Madrid", position: "LI", number: "12", country: "Brasil", debutClub: "Fluminense", retired: true }
+    ];
+
+    const knownImageTitles = {
+      "Bayern Múnich": "FC Bayern Munich", "AC Milan": "AC Milan",
+      "Barcelona": "FC Barcelona", "Dynamo Moscú": "FC Dynamo Moscow",
+      "Inter de Milán": "Inter Milan", "Manchester United": "Manchester United F.C.",
+      "Paris Saint-Germain": "Paris Saint-Germain F.C.", "Real Madrid": "Real Madrid CF",
+      "Roma": "AS Roma", "Boca Juniors": "Boca Juniors", "River Plate": "Club Atlético River Plate",
+      "Santos": "Santos FC", "Ajax": "AFC Ajax", "Juventus": "Juventus FC",
+      "Benfica": "S.L. Benfica", "Arsenal": "Arsenal F.C.", "Chelsea": "Chelsea F.C.",
+      "Liverpool": "Liverpool F.C.", "Napoli": "SSC Napoli", "Parma": "Parma Calcio 1913",
+      "Fluminense": "Fluminense FC", "Botafogo": "Botafogo de Futebol e Regatas"
+    };
+
+    const clubLogoUrls = {
+      "Real Madrid": "https://upload.wikimedia.org/wikipedia/en/5/56/Real_Madrid_CF.svg",
+      "Barcelona": "https://upload.wikimedia.org/wikipedia/en/4/47/FC_Barcelona_%28crest%29.svg",
+      "Santos": "https://upload.wikimedia.org/wikipedia/en/0/0c/Santos_FC_logo.svg",
+      "AC Milan": "https://upload.wikimedia.org/wikipedia/commons/d/d0/Logo_of_AC_Milan.svg",
+      "Inter de Milán": "https://upload.wikimedia.org/wikipedia/en/0/05/FC_Internazionale_Milano_2021.svg",
+      "Ajax": "https://upload.wikimedia.org/wikipedia/en/7/79/Ajax_Amsterdam.svg",
+      "Bayern Múnich": "https://upload.wikimedia.org/wikipedia/en/1/1f/FC_Bayern_M%C3%BCnchen_logo_%282017%29.svg",
+      "Juventus": "https://upload.wikimedia.org/wikipedia/commons/1/15/Juventus_FC_2017_logo.svg",
+      "Benfica": "https://upload.wikimedia.org/wikipedia/en/a/a2/SL_Benfica_logo.svg",
+      "Botafogo": "https://upload.wikimedia.org/wikipedia/en/2/27/Botafogo_de_Futebol_e_Regatas_logo.svg",
+      "Arsenal": "https://upload.wikimedia.org/wikipedia/en/5/53/Arsenal_FC.svg",
+      "Chelsea": "https://upload.wikimedia.org/wikipedia/en/c/cc/Chelsea_FC.svg",
+      "Liverpool": "https://upload.wikimedia.org/wikipedia/en/0/0c/Liverpool_FC.svg",
+      "Manchester United": "https://upload.wikimedia.org/wikipedia/en/7/7a/Manchester_United_FC_crest.svg",
+      "Paris Saint-Germain": "https://upload.wikimedia.org/wikipedia/en/a/a7/Paris_Saint-Germain_F.C..svg",
+      "Roma": "https://upload.wikimedia.org/wikipedia/en/f/f7/AS_Roma_logo_%282017%29.svg",
+      "Napoli": "https://upload.wikimedia.org/wikipedia/commons/2/2d/SSC_Napoli.svg",
+      "Fiorentina": "https://upload.wikimedia.org/wikipedia/en/b/ba/ACF_Fiorentina_2.svg",
+      "River Plate": "https://upload.wikimedia.org/wikipedia/en/a/ac/Escudo_del_C_A_River_Plate.svg",
+      "Boca Juniors": "https://upload.wikimedia.org/wikipedia/commons/4/41/CABJ70.png",
+      "Vasco da Gama": "https://upload.wikimedia.org/wikipedia/en/5/5d/CR_Vasco_da_Gama_logo.svg",
+      "Atlético de Madrid": "https://upload.wikimedia.org/wikipedia/en/f/f4/Atletico_Madrid_2017_logo.svg",
+      "Parma": "https://upload.wikimedia.org/wikipedia/en/2/2e/Parma_Calcio_1913_logo.svg",
+      "São Paulo": "https://upload.wikimedia.org/wikipedia/en/0/0c/Sao_Paulo_FC_logo.svg"
+    };
+
+    const clubBadgeCodes = {
+      "Real Madrid": "RMCF", "Barcelona": "FCB", "Santos": "SFC", "AC Milan": "ACM",
+      "Inter de Milán": "IM", "Ajax": "AJA", "Bayern Múnich": "FCBM", "Juventus": "J",
+      "Benfica": "SLB", "Botafogo": "BFR", "Arsenal": "ARS", "Chelsea": "CFC",
+      "Liverpool": "LFC", "Manchester United": "MU", "Paris Saint-Germain": "PSG",
+      "Roma": "ASR", "Napoli": "SSC", "Fiorentina": "ACF", "River Plate": "CARP",
+      "Boca Juniors": "CABJ", "Vasco da Gama": "CRVG", "Atlético de Madrid": "ATM",
+      "Parma": "PC", "São Paulo": "SPFC"
+    };
+
+    function clubBadgeFallback(club) {
+      const code = clubBadgeCodes[club] || club.split(/\s+/).map(part => part[0]).join("").slice(0, 4).toUpperCase();
+      const safeCode = code.replace(/[^A-Z0-9]/g, "");
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="260" viewBox="0 0 240 260"><rect width="240" height="260" rx="18" fill="#fff"/><path d="M120 25 205 55v76c0 58-36 91-85 112-49-21-85-54-85-112V55z" fill="#123f70" stroke="#d8b54b" stroke-width="9"/><path d="M48 94h144v34H48z" fill="#d8b54b"/><text x="120" y="119" text-anchor="middle" font-family="Arial,sans-serif" font-size="${safeCode.length > 3 ? 26 : 38}" font-weight="bold" fill="#123f70">${safeCode}</text><circle cx="120" cy="171" r="24" fill="none" stroke="#fff" stroke-width="6"/><path d="M96 171h48m-24-24v48" stroke="#fff" stroke-width="5"/></svg>`;
+      return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+    }
+
+    function loadClubLogo(club, image) {
+      image.onerror = () => {
+        image.onerror = null;
+        image.src = clubBadgeFallback(club);
+      };
+      image.src = clubLogoUrls[club] || clubBadgeFallback(club);
+    }
+
+    function svgPicture(label, kind) {
+      const safeLabel = String(label).replace(/[&<>"']/g, "");
+      if (kind === "boots") {
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="250" viewBox="0 0 360 250"><defs><linearGradient id="leather" x2="0" y2="1"><stop stop-color="#a96937"/><stop offset="1" stop-color="#613719"/></linearGradient></defs><rect width="360" height="250" rx="20" fill="#f6f3ed"/><path d="M35 54Q180 18 325 54" fill="none" stroke="#6a5545" stroke-width="5"/><path d="M128 47q-20 26-39 36M232 39q17 25 35 39" fill="none" stroke="#b58b55" stroke-width="5" stroke-linecap="round"/><g transform="rotate(12 115 133)"><path d="M93 82l45 7 15 67 39 24q13 8 10 22H66q-13-9-4-22l25-31z" fill="url(#leather)" stroke="#35251b" stroke-width="7" stroke-linejoin="round"/><path d="M105 98l28 7m-25 8 30 7m-26 8 30 7" stroke="#f0dfbf" stroke-width="5" stroke-linecap="round"/><path d="M79 204l2 12m28-12 2 12m30-12 2 12m29-12 2 12" stroke="#35251b" stroke-width="7" stroke-linecap="round"/></g><g transform="rotate(-10 248 130)"><path d="M228 78l40 8 10 68 38 23q13 8 10 22h-133q-13-9-4-22l25-31z" fill="url(#leather)" stroke="#35251b" stroke-width="7" stroke-linejoin="round"/><path d="M238 96l27 7m-25 8 28 7m-25 8 28 7" stroke="#f0dfbf" stroke-width="5" stroke-linecap="round"/><path d="M213 198l2 12m28-12 2 12m29-12 2 12m29-12 2 12" stroke="#35251b" stroke-width="7" stroke-linecap="round"/></g></svg>`;
+        return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+      }
+      if (kind === "position") {
+        const markerX = safeLabel === "POR" ? 40 : safeLabel === "DC" ? 260 : safeLabel === "ED" ? 235 : safeLabel === "EI" ? 85 : 160;
+        const markerY = safeLabel === "POR" ? 110 : 105;
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="220" viewBox="0 0 320 220"><rect width="320" height="220" rx="18" fill="#146b2d"/><rect x="18" y="15" width="284" height="190" rx="5" fill="none" stroke="white" stroke-width="5"/><line x1="160" y1="17" x2="160" y2="203" stroke="white" stroke-width="4"/><circle cx="160" cy="110" r="30" fill="none" stroke="white" stroke-width="4"/><circle cx="${markerX}" cy="${markerY}" r="14" fill="#f1c40f" stroke="white" stroke-width="4"/><rect x="106" y="166" width="108" height="39" rx="8" fill="#fff"/><text x="160" y="196" text-anchor="middle" font-family="Arial,sans-serif" font-size="27" font-weight="bold" fill="#073d16">${safeLabel}</text></svg>`;
+        return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+      }
+      const shirt = kind === "shirt";
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="220" viewBox="0 0 320 220"><rect width="320" height="220" rx="18" fill="#fff"/><path d="M105 45 135 28h50l30 17 40 25-22 35-25-14v92H112V91l-25 14-22-35z" fill="#0b6623" stroke="#073d16" stroke-width="8" stroke-linejoin="round"/><text x="160" y="${shirt ? 132 : 120}" text-anchor="middle" font-family="Arial,sans-serif" font-size="${safeLabel.length > 3 ? 32 : 48}" font-weight="bold" fill="white">${safeLabel}</text></svg>`;
+      return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+    }
+
+    function svgFlag(country) {
+      const flags = {
+        "Argentina": `<path fill="#75aadb" d="M0 0h320v73H0zm0 147h320v73H0z"/><path fill="#fff" d="M0 73h320v74H0z"/><circle cx="160" cy="110" r="19" fill="#f6b40e"/>`,
+        "Brasil": `<rect width="320" height="220" fill="#229e45"/><path fill="#ffdf00" d="M160 28 292 110 160 192 28 110z"/><circle cx="160" cy="110" r="48" fill="#2452a4"/>`,
+        "Italia": `<path fill="#009246" d="M0 0h107v220H0z"/><path fill="#fff" d="M107 0h106v220H107z"/><path fill="#ce2b37" d="M213 0h107v220H213z"/>`,
+        "Francia": `<path fill="#002395" d="M0 0h107v220H0z"/><path fill="#fff" d="M107 0h106v220H107z"/><path fill="#ed2939" d="M213 0h107v220H213z"/>`,
+        "España": `<rect width="320" height="220" fill="#aa151b"/><rect y="55" width="320" height="110" fill="#f1bf00"/>`,
+        "Países Bajos": `<rect width="320" height="73" fill="#ae1c28"/><rect y="73" width="320" height="74" fill="#fff"/><rect y="147" width="320" height="73" fill="#21468b"/>`,
+        "Alemania": `<rect width="320" height="73" fill="#111"/><rect y="73" width="320" height="74" fill="#d00"/><rect y="147" width="320" height="73" fill="#ffce00"/>`,
+        "Portugal": `<rect width="128" height="220" fill="#006600"/><rect x="128" width="192" height="220" fill="#ff0000"/><circle cx="128" cy="110" r="31" fill="#ffdf00"/>`,
+        "Unión Soviética": `<rect width="320" height="220" fill="#c8102e"/><path fill="#ffdf00" d="m77 53 8 22h23l-19 14 7 23-19-14-19 14 7-23-19-14h23z"/>`,
+        "Colombia": `<rect width="320" height="110" fill="#fcd116"/><rect y="110" width="320" height="55" fill="#003893"/><rect y="165" width="320" height="55" fill="#ce1126"/>`,
+        "Inglaterra": `<rect width="320" height="220" fill="#fff"/><path fill="#ce1126" d="M130 0h60v80h130v60H190v80h-60v-80H0V80h130z"/>`,
+        "Gales": `<rect width="320" height="110" fill="#fff"/><rect y="110" width="320" height="110" fill="#169b62"/><path d="M146 52l25 18-15 13 30 11-20 12 24 21-29 2-11 24-16-19-23 18 7-28-25-13 29-8-3-26 17 12z" fill="#d40000"/>`,
+        "Costa de Marfil": `<path fill="#f77f00" d="M0 0h107v220H0z"/><path fill="#fff" d="M107 0h106v220H107z"/><path fill="#009e60" d="M213 0h107v220H213z"/>`,
+        "Suecia": `<rect width="320" height="220" fill="#006aa7"/><path fill="#fecc00" d="M90 0h30v220H90zM0 95h320v30H0z"/>`,
+        "Chequia": `<rect width="320" height="110" fill="#fff"/><rect y="110" width="320" height="110" fill="#d7141a"/><path d="M0 0v220l145-110z" fill="#11457e"/>`
+      };
+      const graphic = flags[country] || `<rect width="320" height="220" fill="#ddd"/><text x="160" y="125" text-anchor="middle" font-family="Arial" font-size="30" font-weight="bold" fill="#222">${String(country).replace(/[&<>"']/g, "")}</text>`;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="220" viewBox="0 0 320 220"><rect width="320" height="220" rx="14" fill="#fff"/><svg x="10" y="35" width="300" height="150" viewBox="0 0 320 220" preserveAspectRatio="none">${graphic}</svg><rect x="10" y="35" width="300" height="150" rx="4" fill="none" stroke="#333" stroke-opacity=".2" stroke-width="4"/></svg>`;
+      return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+    }
+
+    async function loadWikipediaPicture(title, image, fallback) {
+      const requestId = String(Date.now()) + Math.random();
+      image.dataset.requestId = requestId;
+      image.onerror = () => {
+        if (image.dataset.requestId === requestId) image.src = fallback;
+      };
+      try {
+        const page = knownImageTitles[title] || title;
+        let response = await fetch("https://en.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(page.replace(/ /g, "_")));
+        let data = response.ok ? await response.json() : {};
+        if (!data.thumbnail?.source) {
+          const search = await fetch("https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=" + encodeURIComponent(page + " football") + "&format=json&origin=*");
+          const results = search.ok ? await search.json() : {};
+          const bestTitle = results.query?.search?.[0]?.title;
+          if (bestTitle) {
+            response = await fetch("https://en.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(bestTitle.replace(/ /g, "_")));
+            data = response.ok ? await response.json() : {};
+          }
+        }
+        if (image.dataset.requestId === requestId) image.src = data.thumbnail?.source || fallback;
+      } catch {
+        if (image.dataset.requestId === requestId) image.src = fallback;
+      }
+    }
+
+    function showAnswerPicture(title, caption) {
+      const wrap = document.getElementById("result-picture-wrap");
+      const image = document.getElementById("result-picture");
+      document.getElementById("result-picture-caption").textContent = caption;
+      wrap.classList.remove("hidden");
+      loadWikipediaPicture(title, image, svgPicture(title, "shirt"));
+    }
+
+    const SCORE_KEY = "futbodle_scores_v1";
+    const AWARD_KEY = "futbodle_daily_awards_v1";
+    let currentGame = null;
+    let secret = "";
+    let attempts = 0;
+    let finished = false;
+    let playerName = "";
+    let mysterySecret = null;
+    let mysteryClueIndex = 0;
+    let scoreRecorded = false;
+    let progressKey = "";
+    let guessHistory = [];
+    let lastGameMessage = "";
+    const fallbackStorage = new Map();
+
+    const gameData = {
+      player: { title: "Jugador del día", description: "Adiviná el futbolista de 5 letras.", words: playerWords, max: 6 },
+      team: { title: "Equipo del día", description: "Adiviná el equipo. Los nombres pueden tener distintas cantidades de letras.", words: teamWords, max: 5 }
+    };
+
+    function getSavedValue(key) {
+      try {
+        const value = localStorage.getItem(key);
+        if (value !== null) return value;
+      } catch {}
+      return fallbackStorage.get(key) ?? null;
+    }
+
+    function saveValue(key, value) {
+      fallbackStorage.set(key, value);
+      try {
+        localStorage.setItem(key, value);
+      } catch {}
+    }
+
+    function normalize(value) {
+      return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Z]/gi, "").toUpperCase();
+    }
+
+    function showScreen(id, addHistory = true) {
+      const routeScreens = ["game-screen", "scores-screen", "rules-screen"];
+      const current = ["name-screen", "menu", "game-screen", "scores-screen", "rules-screen"]
+        .find(screenId => !document.getElementById(screenId).classList.contains("hidden"));
+      if (routeScreens.includes(id) && current !== id && addHistory) {
+        try {
+          history.pushState({ futbodleScreen: id }, "", "#" + id);
+        } catch {}
+      }
+      ["name-screen", "menu", "game-screen", "scores-screen", "rules-screen"].forEach(screenId => {
+        document.getElementById(screenId).classList.toggle("hidden", screenId !== id);
+      });
+    }
+
+    function enterGame() {
+      const input = document.getElementById("player-name");
+      const name = input.value.trim().replace(/\s+/g, " ");
+      if (!name) {
+        document.getElementById("name-message").textContent = "Escribí tu nombre para continuar.";
+        input.focus();
+        return;
+      }
+      playerName = name.slice(0, 24);
+      saveValue("futbodle_player_name_v1", playerName);
+      document.getElementById("welcome-message").textContent = "Jugando como " + playerName;
+      document.getElementById("name-message").textContent = "";
+      showScreen("menu");
+    }
+
+    function readStorage(key, fallback) {
+      try {
+        const value = JSON.parse(getSavedValue(key));
+        return value ?? fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function getTodayKey() {
+      const now = new Date();
+      return now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
+    }
+
+    function awardPoints(points, mode) {
+      if (points <= 0) return "No sumaste puntos en esta ronda.";
+
+      const scores = readStorage(SCORE_KEY, []);
+      const awards = readStorage(AWARD_KEY, []);
+      const normalizedName = playerName.toLocaleLowerCase();
+      const awardId = getTodayKey() + "|" + mode + "|" + normalizedName;
+      if (awards.includes(awardId)) {
+        return "Esta modalidad ya te sumó puntos hoy.";
+      }
+      awards.push(awardId);
+      saveValue(AWARD_KEY, JSON.stringify(awards));
+
+      let entry = scores.find(item => item.name.toLocaleLowerCase() === normalizedName);
+      if (!entry) {
+        entry = { name: playerName, points: 0 };
+        scores.push(entry);
+      }
+      entry.points += points;
+      saveValue(SCORE_KEY, JSON.stringify(scores));
+      return "Sumaste " + points + (points === 1 ? " punto." : " puntos.") + " 📊";
+    }
+
+    function showScores() {
+      const body = document.getElementById("scores-body");
+      body.innerHTML = "";
+      const scores = readStorage(SCORE_KEY, []).sort((a, b) => b.points - a.points || a.name.localeCompare(b.name));
+      document.getElementById("empty-scores").classList.toggle("hidden", scores.length > 0);
+      scores.forEach((entry, index) => {
+        const row = document.createElement("tr");
+        [String(index + 1), entry.name, String(entry.points)].forEach(value => {
+          const cell = document.createElement("td");
+          cell.textContent = value;
+          row.appendChild(cell);
+        });
+        body.appendChild(row);
+      });
+      showScreen("scores-screen");
+    }
+
+    function showRules() {
+      showScreen("rules-screen");
+    }
+
+    function getDailyWord(words) {
+      const baseDate = new Date(2024, 0, 1);
+      const today = new Date();
+      const todayDate = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+      const diffDays = Math.floor((todayDate - baseDate) / 86400000);
+      return words[((diffDays % words.length) + words.length) % words.length];
+    }
+
+    function getDailyMystery() {
+      return getDailyWord(mysteryPlayers);
+    }
+
+    function getProgressKey(type) {
+      return "futbodle_progress_v1|" + getTodayKey() + "|" + type + "|" + playerName.toLocaleLowerCase();
+    }
+
+    function saveProgress() {
+      if (!progressKey || !currentGame) return;
+      saveValue(progressKey, JSON.stringify({
+        secret,
+        mysteryName: mysterySecret ? mysterySecret.name : "",
+        attempts,
+        clueIndex: mysteryClueIndex,
+        guesses: guessHistory,
+        finished,
+        message: lastGameMessage
+      }));
+    }
+
+    function restoreDailyProgress(saved) {
+      if (!saved || saved.secret !== secret) return;
+      attempts = saved.attempts || 0;
+      guessHistory = Array.isArray(saved.guesses) ? saved.guesses : [];
+      finished = Boolean(saved.finished);
+      lastGameMessage = saved.message || "";
+      guessHistory.forEach((guess, rowIndex) => {
+        const colors = getColors(guess);
+        if (currentGame === "player") {
+          for (let col = 0; col < 5; col++) {
+            const cell = document.getElementById("grid").children[rowIndex * 5 + col];
+            if (cell) {
+              cell.textContent = guess[col];
+              cell.classList.add(colors[col]);
+            }
+          }
+        } else {
+          makeTeamRow(guess, colors);
+        }
+      });
+      if (finished) {
+        document.getElementById("guess").disabled = true;
+        document.getElementById("submit-button").disabled = true;
+        if (guessHistory.includes(secret)) {
+          showAnswerPicture(resolveAnswerTitle(currentGame, secret), "¡Respuesta correcta!");
+        }
+        showMessage(lastGameMessage);
+      } else if (attempts > 0) {
+        showMessage("Partida recuperada. Te quedan " + (gameData[currentGame].max - attempts) + " intentos.");
+      }
+    }
+
+    function prepareGameScreen(title, description) {
+      showScreen("game-screen");
+      document.getElementById("game-label").textContent = title;
+      document.getElementById("game-description").textContent = description;
+      document.getElementById("message").textContent = "";
+      const input = document.getElementById("guess");
+      input.value = "";
+      input.disabled = false;
+      document.getElementById("submit-button").disabled = false;
+      document.getElementById("mystery-clue-area").classList.add("hidden");
+      document.getElementById("result-picture-wrap").classList.add("hidden");
+      document.getElementById("skip-clue-button").classList.add("hidden");
+      document.getElementById("grid-wrap").classList.remove("hidden");
+      input.focus();
+    }
+
+    function startGame(type) {
+      currentGame = type;
+      const data = gameData[type];
+      secret = normalize(getDailyWord(data.words));
+      attempts = 0;
+      finished = false;
+      guessHistory = [];
+      lastGameMessage = "";
+      progressKey = getProgressKey(type);
+      scoreRecorded = false;
+      prepareGameScreen(data.title, data.description);
+      const input = document.getElementById("guess");
+      input.maxLength = type === "player" ? 5 : 30;
+      input.placeholder = type === "player" ? "Escribe el jugador" : "Escribe el equipo";
+      createGrid();
+      restoreDailyProgress(readStorage(progressKey, null));
+    }
+
+    function startMysteryGame() {
+      currentGame = "mystery";
+      mysterySecret = getDailyMystery();
+      progressKey = getProgressKey("mystery");
+      const saved = readStorage(progressKey, null);
+      const hasSavedGame = saved && saved.mysteryName === mysterySecret.name;
+      mysteryClueIndex = hasSavedGame ? Math.min(4, saved.clueIndex || 0) : 0;
+      attempts = 0;
+      guessHistory = hasSavedGame && Array.isArray(saved.guesses) ? saved.guesses : [];
+      finished = hasSavedGame && Boolean(saved.finished);
+      lastGameMessage = hasSavedGame ? saved.message || "" : "";
+      scoreRecorded = false;
+      prepareGameScreen("¿Quién eres?", "Adiviná el futbolista con las pistas.");
+      document.getElementById("grid-wrap").classList.add("hidden");
+      document.getElementById("guess").maxLength = 30;
+      document.getElementById("guess").placeholder = "Escribe el nombre";
+      document.getElementById("mystery-clue-area").classList.remove("hidden");
+      document.getElementById("skip-clue-button").classList.remove("hidden");
+      showMysteryClue();
+      if (finished) {
+        document.getElementById("guess").disabled = true;
+        document.getElementById("submit-button").disabled = true;
+        showMessage(lastGameMessage);
+      }
+    }
+
+    function showMysteryClue() {
+      const clueIcons = ["⚽", "🔢", "🌎", "🏆", "🛡️"];
+      const clueValues = [
+        mysterySecret.club,
+        mysterySecret.position,
+        mysterySecret.number,
+        mysterySecret.country,
+        mysterySecret.debutClub
+      ];
+      document.getElementById("mystery-clue-number").textContent =
+        "Pista " + (mysteryClueIndex + 1) + " de 5 · " + (5 - mysteryClueIndex) + " puntos posibles";
+      document.getElementById("mystery-clue-icon").textContent = clueIcons[mysteryClueIndex];
+      document.getElementById("mystery-clue").textContent = clueValues[mysteryClueIndex] || "—";
+      document.getElementById("skip-clue-button").disabled = finished;
+    }
+
+    function createGrid() {
+      const grid = document.getElementById("grid");
+      grid.innerHTML = "";
+      grid.style.width = "max-content";
+      if (currentGame === "player") {
+        grid.style.display = "grid";
+        grid.style.gridTemplateColumns = "repeat(5, 60px)";
+        for (let row = 0; row < gameData.player.max; row++) {
+          for (let col = 0; col < 5; col++) {
+            const cell = document.createElement("div");
+            cell.className = "cell";
+            grid.appendChild(cell);
+          }
+        }
+      } else {
+        grid.style.display = "block";
+        layoutTeamGrid();
+      }
+    }
+
+    function layoutTeamGrid() {
+      const grid = document.getElementById("grid");
+      const available = document.getElementById("grid-wrap").clientWidth;
+      const maxLetters = Math.max(...gameData.team.words.map(word => normalize(word).length));
+      const gap = 3;
+      const cellSize = Math.min(42, Math.max(1, (available - (maxLetters - 1) * gap) / maxLetters));
+      grid.style.width = (maxLetters * cellSize + (maxLetters - 1) * gap) + "px";
+      grid.style.setProperty("--cell-size", cellSize + "px");
+      grid.style.setProperty("--font-size", Math.max(8, Math.min(22, cellSize * 0.58)) + "px");
+    }
+
+    function makeTeamRow(guess, colors) {
+      const row = document.createElement("div");
+      row.className = "team-row";
+      for (let i = 0; i < guess.length; i++) {
+        const cell = document.createElement("div");
+        cell.className = "cell " + colors[i];
+        cell.textContent = guess[i];
+        row.appendChild(cell);
+      }
+      document.getElementById("grid").appendChild(row);
+    }
+
+    window.addEventListener("resize", function() {
+      if (currentGame === "team") layoutTeamGrid();
+    });
+
+    function getColors(guess) {
+      const remaining = secret.split("");
+      const colors = Array(guess.length).fill("absent");
+      for (let i = 0; i < guess.length; i++) {
+        if (i < secret.length && guess[i] === secret[i]) {
+          colors[i] = "correct";
+          remaining[i] = null;
+        }
+      }
+      for (let i = 0; i < guess.length; i++) {
+        if (colors[i] === "correct") continue;
+        const found = remaining.indexOf(guess[i]);
+        if (found !== -1) {
+          colors[i] = "present";
+          remaining[found] = null;
+        }
+      }
+      return colors;
+    }
+
+    function submitGuess() {
+      if (finished) return;
+      const input = document.getElementById("guess");
+      const guess = normalize(input.value);
+      if (!guess.length) {
+        showMessage("Escribí una respuesta.");
+        return;
+      }
+      if (currentGame === "mystery") {
+        submitMysteryGuess(guess);
+        return;
+      }
+      const data = gameData[currentGame];
+      if (currentGame === "player" && guess.length !== 5) {
+        showMessage("El jugador debe tener 5 letras.");
+        return;
+      }
+      if (!data.words.some(word => normalize(word) === guess)) {
+        showMessage(currentGame === "player" ? "Jugador no válido ❌" : "Equipo no válido ❌");
+        return;
+      }
+
+      const colors = getColors(guess);
+      if (currentGame === "player") {
+        const rowStart = attempts * 5;
+        const grid = document.getElementById("grid");
+        for (let i = 0; i < 5; i++) {
+          const cell = grid.children[rowStart + i];
+          cell.textContent = guess[i];
+          cell.classList.add(colors[i]);
+        }
+      } else {
+        makeTeamRow(guess, colors);
+      }
+
+      attempts++;
+      guessHistory.push(guess);
+      input.value = "";
+      if (guess === secret) {
+        const points = data.max - attempts + 1;
+        showAnswerPicture(resolveAnswerTitle(currentGame, secret), "¡Respuesta correcta!");
+        finishGame("¡Golazo! Adivinaste. " + awardPoints(points, currentGame));
+      } else if (attempts === data.max) {
+        finishGame("Se terminaron los intentos. La respuesta era: " + secret + ". 0 puntos.");
+      } else {
+        showMessage("Te quedan " + (data.max - attempts) + " intentos.");
+        saveProgress();
+      }
+    }
+
+    function submitMysteryGuess(guess) {
+      const accepted = mysterySecret.accepted.some(answer => normalize(answer) === guess);
+      document.getElementById("guess").value = "";
+      guessHistory.push(guess);
+      if (accepted) {
+        const points = 5 - mysteryClueIndex;
+        finishGame("¡Lo descubriste! Era " + mysterySecret.name + ". " + awardPoints(points, "mystery"));
+        document.getElementById("skip-clue-button").disabled = true;
+      } else if (mysteryClueIndex < 4) {
+        mysteryClueIndex++;
+        showMysteryClue();
+        showMessage("No es. Se reveló la siguiente pista.");
+        saveProgress();
+      } else {
+        finishGame("Se acabaron las pistas. Era " + mysterySecret.name + ". 0 puntos.");
+      }
+    }
+
+    function skipMysteryClue() {
+      if (finished) return;
+      if (mysteryClueIndex < 4) {
+        mysteryClueIndex++;
+        showMysteryClue();
+        showMessage("Saltaste la pista. Ahora podés sumar " + (5 - mysteryClueIndex) + " puntos.");
+        saveProgress();
+      } else {
+        finishGame("Saltaste la última pista. Era " + mysterySecret.name + ". 0 puntos.");
+      }
+    }
+
+    function finishGame(message) {
+      finished = true;
+      lastGameMessage = message;
+      showMessage(message);
+      document.getElementById("guess").disabled = true;
+      document.getElementById("submit-button").disabled = true;
+      document.getElementById("skip-clue-button").disabled = true;
+      saveProgress();
+    }
+
+    function resolveAnswerTitle(type, answer) {
+      const playerTitles = {
+        MESSI: "Lionel Messi", SALAH: "Mohamed Salah", GOMEZ: "Alejandro Gómez footballer",
+        PEDRI: "Pedri", RAMOS: "Sergio Ramos", NAVAS: "Keylor Navas", FODEN: "Phil Foden",
+        RODRI: "Rodri footballer", PUYOL: "Carles Puyol", PIQUE: "Gerard Piqué",
+        ACUNA: "Marcos Acuña", COMAN: "Kingsley Coman", KROOS: "Toni Kroos",
+        JESUS: "Gabriel Jesus", BRUNO: "Bruno Fernandes", NEUER: "Manuel Neuer",
+        ALVES: "Dani Alves", TEVEZ: "Carlos Tevez", YAMAL: "Lamine Yamal",
+        NESTA: "Alessandro Nesta", PIRLO: "Andrea Pirlo", GULER: "Arda Güler",
+        VIDAL: "Arturo Vidal", VILLA: "David Villa", MEDEL: "Gary Medel",
+        DEPAY: "Memphis Depay", FELIX: "João Félix", WIRTZ: "Florian Wirtz",
+        OBLAK: "Jan Oblak", HENRY: "Thierry Henry", TERRY: "John Terry",
+        GIGGS: "Ryan Giggs", TOTTI: "Francesco Totti", GANSO: "Ganso footballer"
+      };
+      const teamTitles = {
+        BOCAJUNIORS: "Boca Juniors", RIVERPLATE: "Club Atlético River Plate",
+        RACINGCLUB: "Racing Club de Avellaneda", ROSARIOCENTRAL: "Rosario Central",
+        SANLORENZO: "San Lorenzo de Almagro", ATLETICOMADRID: "Atlético Madrid",
+        REALMADRID: "Real Madrid CF", MANCHESTERCITY: "Manchester City F.C.",
+        MANCHESTERUNITED: "Manchester United F.C.", ATLETICOMINEIRO: "Clube Atlético Mineiro",
+        INTERDEMILAN: "Inter Milan", BAYERNMUNICH: "FC Bayern Munich",
+        PARIS: "Paris Saint-Germain F.C.", SPORTING: "Sporting CP", INTERMIAMI: "Inter Miami CF",
+        UDECHILE: "Club Universidad de Chile", ALIANZALIMA: "Alianza Lima"
+      };
+      if (type === "player") return playerTitles[answer] || answer;
+      return teamTitles[answer] || answer;
+    }
+
+    function showMessage(message) {
+      document.getElementById("message").textContent = message;
+    }
+
+    function backToMenu() {
+      if (history.state && history.state.futbodleScreen) {
+        history.back();
+        return;
+      }
+      currentGame = null;
+      showScreen("menu", false);
+    }
+
+    window.addEventListener("popstate", function() {
+      currentGame = null;
+      showScreen("menu", false);
+    });
+    document.addEventListener("keydown", function(event) {
+      if (event.key === "Escape") {
+        const onScreen = ["game-screen", "scores-screen", "rules-screen"]
+          .some(id => !document.getElementById(id).classList.contains("hidden"));
+        if (onScreen) {
+          event.preventDefault();
+          backToMenu();
+        }
+      }
+    });
+    document.getElementById("guess-form").addEventListener("submit", function(event) {
+      event.preventDefault();
+      submitGuess();
+    });
+    document.getElementById("name-form").addEventListener("submit", function(event) {
+      event.preventDefault();
+      enterGame();
+    });
+
+    const savedName = getSavedValue("futbodle_player_name_v1");
+    if (savedName) {
+      playerName = savedName;
+      document.getElementById("player-name").value = savedName;
+      document.getElementById("welcome-message").textContent = "Jugando como " + playerName;
+      showScreen("menu");
+    } else {
+      showScreen("name-screen");
+    }
+  </script>
+</body>
+</html>
